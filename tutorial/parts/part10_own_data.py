@@ -14,7 +14,9 @@
 # Below we run the function on our sample, which is a single piece of tissue. On a tissue array you
 # would see one component per core.
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 def split_tissue_pieces(adata, link_um=50, min_bins=2000):
     """Assign each bin/cell to a connected tissue piece. Pieces smaller than min_bins are labelled -1 (debris)."""
     xy = adata.obsm["spatial_um"]
@@ -176,7 +178,9 @@ plot_spatial(adata8, "piece", ax=ax, title="tissue pieces (one per core on a TMA
 # * Schürch CM *et al.* Coordinated cellular neighborhoods orchestrate antitumoral immunity at the colorectal cancer invasive front. *Cell* 182, 1341–1359 (2020).
 # * Squair JW *et al.* Confronting false discoveries in single-cell differential expression. *Nat Commun* 12, 5692 (2021).
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 # software versions used for this run (include this in your methods section)
 import sys, platform
 print("python", sys.version.split()[0], "|", platform.platform())

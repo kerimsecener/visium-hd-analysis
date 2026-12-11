@@ -8,7 +8,10 @@
 # *footprint* genes known to respond to that pathway. We score each cell with a univariate linear
 # model (`ulm` in decoupler).
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+#   Mouse data: dc.op.progeny(organism='mouse').
+# ──────────────────────────────────────────────────────────────────────
 import decoupler as dc
 
 progeny = dc.op.progeny(organism="human", top=500)
@@ -30,7 +33,9 @@ for ax, p in zip(axes, ["Hypoxia", "TGFb", "TNFa"]):
     plot_spatial(acts_s, p, ax=ax, s=0.15, cmap="RdBu_r", vmax=2, vmin=-2, title=f"PROGENy {p} activity (30 µm smoothed)")
 plt.tight_layout(); plt.show()
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 # pathway activity by niche (Part 6.5) and by distance to tumour
 acts.obs = pw.obs[["celltype", "niche_name", "d_tumour"]].copy()
 by_niche = acts.to_df().groupby(acts.obs.niche_name.values).mean()
@@ -63,7 +68,11 @@ sns.heatmap(by_niche, cmap="RdBu_r", center=0); plt.title("Mean PROGENy activity
 # regional variation within one tissue, not biological variation between people. With your data,
 # replace `tile` with `donor` (and use `~ donor + group` when each donor contributes both groups).
 
-# %%
+# %% tags=["adapt"]
+# 🟡 NEEDS YOUR JUDGEMENT
+#   Choose the cells to compare ('Macrophage'), the grouping (near/far) and - most important - the
+#   replicate column: here 'tile' (spatial tiles, a stand-in); with real data use the DONOR column.
+# ──────────────────────────────────────────────────────────────────────
 from pydeseq2.dds import DeseqDataSet, DefaultInference
 from pydeseq2.ds import DeseqStats
 
@@ -79,7 +88,10 @@ pb = pb[pb.obs.psbulk_cells >= 10].copy()          # a pseudobulk needs enough c
 print(pb.obs.group.value_counts().rename("pseudobulk samples").to_frame().T)
 pb.obs[["tile", "group", "psbulk_cells"]].head()
 
-# %%
+# %% tags=["adapt"]
+# 🟡 NEEDS YOUR JUDGEMENT
+#   design='~ group' (unpaired). With the same donors in both groups use '~ donor + group'.
+# ──────────────────────────────────────────────────────────────────────
 # gene filtering: expressed in enough pseudobulk samples
 dc.pp.filter_by_expr(pb, group="group", min_count=10, min_total_count=15)
 counts = pd.DataFrame(pb.X.toarray() if sp.issparse(pb.X) else pb.X, index=pb.obs_names, columns=pb.var_names).astype(int)
@@ -92,7 +104,10 @@ deg = stat.results_df.sort_values("padj")
 print("genes with padj < 0.05:", (deg.padj < 0.05).sum())
 deg.head(15).round(4)
 
-# %%
+# %% tags=["adapt"]
+# 🟡 NEEDS YOUR JUDGEMENT
+#   Gene names to label in the volcano plot: pick your own.
+# ──────────────────────────────────────────────────────────────────────
 fig, ax = plt.subplots(figsize=(7, 6))
 ok = deg.dropna(subset=["padj"])
 ax.scatter(ok.log2FoldChange, -np.log10(ok.padj), s=4, c=np.where(ok.padj < 0.05, "crimson", "grey"))
@@ -112,7 +127,9 @@ ax.set_title("Pseudobulk DE (PyDESeq2, tiles as pseudo-replicates)"); plt.show()
 # **Gene set enrichment of the result.** Rank genes by the DESeq2 statistic and test Hallmark gene sets
 # (as Oliveira *et al.* did for macrophage-rich regions):
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 hallmark = dc.op.hallmark(organism="human")
 ranks = deg[["stat"]].dropna().T
 gsea_scores, gsea_padj = dc.mt.gsea(ranks, net=hallmark, tmin=10)

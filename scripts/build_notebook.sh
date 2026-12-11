@@ -12,4 +12,5 @@ if [ "${1:-}" != "--no-exec" ]; then
   jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1 \
     --ExecutePreprocessor.kernel_name=visiumhd visium_hd_tutorial.ipynb
   jupyter nbconvert --to html --embed-images visium_hd_tutorial.ipynb
+  python ../scripts/style_html.py visium_hd_tutorial.html
 fi

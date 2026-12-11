@@ -30,6 +30,21 @@ it and open it in a browser). It contains all code, explanations and figures fro
 | 9 | Pathway activity (PROGENy) and pseudobulk differential expression (PyDESeq2) |
 | 10 | Adapting to your data: several samples, tissue microarrays, Space Ranger ≥ 4 cell segmentation, protein (Gene + Protein assay) |
 
+## Using it with your own data
+
+The notebook is designed to be re-run on your own Visium HD sample, like a Seurat vignette. Every code
+cell is labelled:
+
+| Label | Meaning |
+|---|---|
+| 🟢 **RUNS ON ANY DATA** | generic code, run as is |
+| 🟡 **NEEDS YOUR JUDGEMENT** | runs on any data, but contains a choice (threshold, marker genes, cell type names, zoom region); a note in the cell says what to check |
+| 🔴 **CRC-SPECIFIC** | only for the example dataset (e.g. comparison with the published labels); skip or replace as described |
+
+The minimum changes are: your data paths, your own single-cell reference, your cell type and marker gene
+names, zoom regions in your tissue, and your donor column for statistics. The section *"Using this tutorial
+with your own data"* at the top of the notebook lists them.
+
 ## Quick start
 
 You need a Linux or macOS machine (Windows: use WSL2) with **≥ 64 GB RAM** and ~40 GB of free disk space.

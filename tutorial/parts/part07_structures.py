@@ -36,7 +36,12 @@
 # 3. link cells closer than `link_um` µm and take connected components; each component is one structure;
 # 4. drop structures with fewer than `min_cells` cells.
 
-# %%
+# %% tags=["adapt"]
+# 🟡 NEEDS YOUR JUDGEMENT
+#   Defines the structures. EPI_TYPES = the cell types that BUILD your structure (here: normal
+#   colon epithelium = 'glands'); the second call uses 'Tumor' as a second structure. Put in YOUR cell type
+#   names. link_um / min_cells: tune until the structures match the H&E (next cell).
+# ──────────────────────────────────────────────────────────────────────
 from scipy.sparse.csgraph import connected_components
 
 def find_structures(adata, mask, link_um=12, min_cells=15, density_r_um=30, density_min=5):
@@ -68,7 +73,10 @@ n_gl = cells.obs.gland_id.max() + 1
 print(f"glands: {n_gl} | tumour structures: {cells.obs.tumour_id.max() + 1}")
 print("cells per gland (median, IQR):", cells.obs.query("gland_id >= 0").gland_id.value_counts().describe()[["50%", "25%", "75%"]].values)
 
-# %%
+# %% tags=["adapt"]
+# 🟡 NEEDS YOUR JUDGEMENT
+#   GLAND_ZOOM: choose a region of your tissue that contains several structures.
+# ──────────────────────────────────────────────────────────────────────
 cells.obs["structure"] = np.select([cells.obs.tumour_id >= 0, cells.obs.gland_id >= 0], ["tumour", "gland"], "other")
 GLAND_ZOOM = (15000, 15700, 3900, 4600)     # µm: a region of normal mucosa with many crypts
 im, ext = he_crop(GLAND_ZOOM)
@@ -106,7 +114,10 @@ plt.tight_layout(); plt.show()
 # query. The distance is between **centroids**, so a cell touching the structure has a distance of
 # ~5–15 µm, not 0. Cells *in* the structure have distance 0.
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+#   Computes the distance of every cell to the nearest structure (works for any structure defined above).
+# ──────────────────────────────────────────────────────────────────────
 def distance_to(adata, structure_mask):
     t = cKDTree(adata.obsm["spatial_um"][structure_mask])
     d, _ = t.query(adata.obsm["spatial_um"], k=1, workers=-1)
@@ -127,7 +138,10 @@ plt.tight_layout(); plt.show()
 # **Check against the published periphery.** Oliveira *et al.* published a "Tumor / 50 micron / Tissue"
 # label for each 8 µm bin. Our cell-based zones should largely agree with them.
 
-# %%
+# %% tags=["crc"]
+# 🔴 CRC-SPECIFIC (this example dataset only)
+#   Compares with the published tumour periphery of the CRC paper. Skip for your own data.
+# ──────────────────────────────────────────────────────────────────────
 pub_periph = pd.read_parquet(RAW / "metadata/P2CRC_Metadata.parquet").set_index("barcode").Periphery
 cells.obs["pub_periphery"] = pub_periph.reindex(cells.obs.bin8).values
 pd.crosstab(cells.obs.tumour_zone, cells.obs.pub_periphery.fillna("not in tissue/QC"), normalize="index").round(2)
@@ -139,7 +153,11 @@ pd.crosstab(cells.obs.tumour_zone, cells.obs.pub_periphery.fillna("not in tissue
 # bands**. We show the enrichment (fraction of type X in the band ÷ fraction of X in the whole
 # non-structure tissue). Enrichment > 1 means X is concentrated at that distance.
 
-# %%
+# %% tags=["adapt"]
+# 🟡 NEEDS YOUR JUDGEMENT
+#   types_env removes the structure's own cell types from the composition ('Tumor', EPI_TYPES):
+#   replace with your names. The distance bands can be changed.
+# ──────────────────────────────────────────────────────────────────────
 bands = [0, 15, 30, 50, 100, 200, 500, np.inf]
 band_labels = ["0–15", "15–30", "30–50", "50–100", "100–200", "200–500", ">500"]
 
@@ -194,7 +212,11 @@ plt.tight_layout(); plt.show()
 # associated with the environment, e.g. glands from two tissue types or conditions, or glands near vs
 # far from an invading cell type.
 
-# %%
+# %% tags=["adapt"]
+# 🟡 NEEDS YOUR JUDGEMENT
+#   The list of immune cell type names in `ring_immune_frac` must match your cell type names.
+#   Everything else (per-structure pseudobulk, ring composition) is generic.
+# ──────────────────────────────────────────────────────────────────────
 gl = cells[cells.obs.gland_id >= 0]
 G = sp.csr_matrix((np.ones(gl.n_obs), (gl.obs.gland_id.values, np.arange(gl.n_obs))), shape=(n_gl, gl.n_obs))
 glands = ad.AnnData(G @ gl.layers["counts"], var=cells.var[[]].copy())
@@ -225,7 +247,10 @@ glands.obs[["n_cells", "d_tumour", "frac_goblet", "ring_macrophage_frac", "ring_
 # genes, run PCA and cluster. The number of glands is small (hundreds), so we use few PCs and a low
 # resolution.
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+#   Few structures? Lower n_top_genes / n_comps / resolution.
+# ──────────────────────────────────────────────────────────────────────
 glands.layers["counts"] = glands.X.copy()
 sc.pp.normalize_total(glands, target_sum=1e6); sc.pp.log1p(glands)
 sc.pp.filter_genes(glands, min_cells=int(0.1 * glands.n_obs))
@@ -247,7 +272,9 @@ for c, col in zip(glands.obs.gland_cluster.cat.categories, sc.pl.palettes.defaul
 axes[2].legend(fontsize=8, frameon=False, bbox_to_anchor=(1.01, 1), loc="upper left"); axes[2].set_title("glands in the tissue")
 plt.tight_layout(); plt.show()
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 sc.tl.rank_genes_groups(glands, "gland_cluster", method="wilcoxon")
 sc.pl.rank_genes_groups_dotplot(glands, n_genes=6, standard_scale="var")
 fig, axes = plt.subplots(1, 3, figsize=(18, 4.5))
@@ -268,7 +295,11 @@ plt.tight_layout(); plt.show()
 # expression and log distance. This is a single-sample example. With several donors, fit a mixed model
 # or do this within donors and combine.
 
-# %%
+# %% tags=["adapt"]
+# 🟡 NEEDS YOUR JUDGEMENT
+#   Correlates structure expression with distance to the tumour. Replace glands.obs.log10_d_tumour
+#   with the environment variable that matters to you (e.g. distance to the nearest cell of type X).
+# ──────────────────────────────────────────────────────────────────────
 from scipy.stats import spearmanr
 expr = glands[:, glands.var.highly_variable].X
 expr = expr.toarray() if sp.issparse(expr) else expr
@@ -297,7 +328,11 @@ plt.tight_layout(); plt.show()
 # segmented cells and distances. It is the same analysis as *"cell type X close to a structure vs far
 # from it"*.
 
-# %%
+# %% tags=["adapt"]
+# 🟡 NEEDS YOUR JUDGEMENT
+#   'Macrophage' is the cell type compared near vs far from the tumour, and genes_show are genes
+#   to plot. Replace both with your cell type of interest and your genes.
+# ──────────────────────────────────────────────────────────────────────
 mac = cells[cells.obs.celltype == "Macrophage"].copy()
 mac.X = mac.layers["counts"].copy()
 sc.pp.normalize_total(mac, target_sum=1e3); sc.pp.log1p(mac)
@@ -338,7 +373,11 @@ plt.tight_layout(); plt.show()
 # 3. Validate key hits with an orthogonal method (protein from the Visium HD Gene + Protein assay,
 #    immunofluorescence, RNAscope).
 
-# %%
+# %% tags=["adapt"]
+# 🟡 NEEDS YOUR JUDGEMENT
+#   'Macrophage' again: use the same cell type as in the previous cell. The spill-over flag works
+#   for any cell type.
+# ──────────────────────────────────────────────────────────────────────
 near_far = mac[mac.obs.group != "mid"].copy()
 near_far.obs["group"] = near_far.obs.group.cat.remove_unused_categories()
 sc.tl.rank_genes_groups(near_far, "group", groups=["near (≤50 µm)"], reference="far (>200 µm)", method="wilcoxon", pts=True)
@@ -375,6 +414,8 @@ del refn
 # upregulate gene X", aggregate cells per **donor × group** (pseudobulk) and test across donors
 # (Part 9).
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 cells.write_h5ad(PROC / f"{SAMPLE}_cells_annotated.h5ad")
 glands.write_h5ad(PROC / f"{SAMPLE}_glands_pseudobulk.h5ad")

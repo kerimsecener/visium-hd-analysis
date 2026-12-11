@@ -44,8 +44,11 @@
 # Check these before any analysis. They tell you whether the library was sequenced deeply enough and
 # whether the probes worked.
 
-# %%
-metrics = pd.read_csv(SR_OUT / "Visium_HD_Human_Colon_Cancer_P2_metrics_summary.csv").T[0]
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+#   Prints the run metrics of any Space Ranger run; compare them across all your samples.
+# ──────────────────────────────────────────────────────────────────────
+metrics = pd.read_csv(next(SR_OUT.glob("*metrics_summary.csv"))).T[0]   # finds the file whatever the sample name
 key_metrics = ["Number of Reads", "Sequencing Saturation", "Reads Mapped Confidently to Probe Set",
                "Fraction Reads in Squares Under Tissue", "Estimated UMIs from Genomic DNA",
                "Number of Bins Under Tissue 8 µm", "Mean UMIs Under Tissue per Bin 8 µm",
@@ -73,7 +76,9 @@ metrics[key_metrics].to_frame("value")
 # We read the **raw** matrix, which includes bins outside the tissue, so we can measure background
 # (section 1.6). We then attach coordinates from `tissue_positions.parquet`.
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 def read_bins(bin_dir, raw=False):
     """Read a Space Ranger binned output folder into AnnData with pixel + µm coordinates."""
     bin_dir = Path(bin_dir)
@@ -98,7 +103,10 @@ raw8 = read_bins(BINNED / "square_008um", raw=True)
 print(raw8, f"\nloaded in {time.time() - t0:.0f}s")
 print("bins under tissue:", int(raw8.obs.in_tissue.sum()), "/", raw8.n_obs)
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+#   Mouse data: mitochondrial genes start with 'mt-' instead of 'MT-'.
+# ──────────────────────────────────────────────────────────────────────
 # Standard QC metrics: total UMIs, detected genes, % mitochondrial
 raw8.var["mt"] = raw8.var_names.str.startswith("MT-")
 sc.pp.calculate_qc_metrics(raw8, qc_vars=["mt"], inplace=True, percent_top=None, log1p=False)
@@ -115,7 +123,9 @@ raw8.obs.groupby("in_tissue")[["total_counts", "n_genes_by_counts"]].median()
 # Always look at QC metrics **in space**. Low counts are usually not random. They mark tissue edges,
 # lumens, folds, necrosis, or tissue that came off the slide.
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 tis8 = raw8[raw8.obs.in_tissue == 1].copy()
 fig, axes = plt.subplots(1, 3, figsize=(17, 5))
 axes[0].hist(np.log10(tis8.obs.total_counts + 1), bins=100, color="steelblue")
@@ -126,7 +136,9 @@ axes[1].set_xlabel("genes per 8 µm bin")
 show_he(axes[2], tis8, title="H&E (capture area)")
 plt.tight_layout(); plt.show()
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 tis8.obs["log10_umi"] = np.log10(tis8.obs.total_counts + 1)
 fig, axes = plt.subplots(1, 2, figsize=(16, 7))
 plot_spatial(tis8, "log10_umi", ax=axes[0], cmap="magma", title="log10 UMIs per 8 µm bin")
@@ -145,7 +157,9 @@ print("median % mitochondrial UMIs per bin:", tis8.obs.pct_counts_mt.median(),
 # Same tissue, three resolutions. Counts scale with bin area: 2 µm → 8 µm is 16×, and 8 µm → 16 µm is
 # 4×. Each bin size trades spatial resolution against signal per bin.
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 def per_bin_umis(path):
     """Total UMIs per in-tissue bin, computed straight from the h5 without building an AnnData."""
     import h5py
@@ -180,7 +194,9 @@ ax.set_xlabel("log10(UMIs + 1) per bin"); ax.set_ylabel("density"); ax.legend();
 # against the distance to the nearest tissue bin. Good data shows a sharp drop within a few bins. A long
 # tail means diffusion or background, which also blurs signal *inside* the tissue.
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 xy = raw8.obsm["spatial_um"]
 inside = raw8.obs.in_tissue.values == 1
 tree = cKDTree(xy[inside])
@@ -226,7 +242,11 @@ print(f"Outside/inside UMI ratio (bins > 50 µm from tissue): {out_counts[d_out 
 # We use 100 UMIs. Then we **check where the removed bins are**: they should be lumens and edges, not a
 # whole region of one cell type.
 
-# %%
+# %% tags=["adapt"]
+# 🟡 NEEDS YOUR JUDGEMENT
+#   MIN_UMI_8UM = 100 is a common default. Look at the histogram above and at the map of removed
+#   bins: if whole regions of real tissue disappear, lower it; if many empty-looking bins remain, raise it.
+# ──────────────────────────────────────────────────────────────────────
 MIN_UMI_8UM = 100
 tis8.obs["pass_qc"] = tis8.obs.total_counts >= MIN_UMI_8UM
 print(f"bins passing {MIN_UMI_8UM}-UMI filter: {tis8.obs.pass_qc.mean():.1%}  "
@@ -247,6 +267,8 @@ del raw8
 # samples. Large differences between donors or slides must be modelled later (sample as a covariate /
 # pseudobulk by donor), and they may mean a sample should be excluded or resequenced.
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 # checkpoint: lets you restart the notebook from Part 2 without redoing Part 1
 adata8.write_h5ad(PROC / f"{SAMPLE}_8um_qc.h5ad")

@@ -31,7 +31,10 @@
 # similar labels, but its probabilities are almost always exactly 0 or 1, which makes them useless as a
 # confidence score.
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+#   Needs `ref` with raw counts and ref.obs['celltype'] (Part 4) and `cells` (Part 3).
+# ──────────────────────────────────────────────────────────────────────
 import celltypist
 
 CT_MODEL = PROC / "celltypist_flex_depthmatched.pkl"
@@ -66,7 +69,11 @@ else:
 # is a useful confidence score. We call cells with a maximum probability below 0.5 "Unassigned": these
 # are typically cells with very few UMIs, or cells whose segmentation merged two neighbours.
 
-# %%
+# %% tags=["adapt"]
+# 🟡 NEEDS YOUR JUDGEMENT
+#   Cells with CellTypist probability < 0.5 are called 'Unassigned'. Raise the cut-off for a stricter,
+#   lower it for a more complete annotation.
+# ──────────────────────────────────────────────────────────────────────
 q = cells[:, shared].copy()
 q.X = q.layers["counts"].astype(np.float32)
 sc.pp.normalize_total(q, target_sum=1e4); sc.pp.log1p(q)
@@ -94,7 +101,9 @@ cells.obs.celltype.value_counts().to_frame("cells").T
 # assign the type with the highest z-scored score. No model is trained. This is transparent, and you can
 # replace the marker lists with your own curated ones when no reference exists.
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 ref_mk = ref[train, shared].copy()
 sc.pp.normalize_total(ref_mk, target_sum=1e4); sc.pp.log1p(ref_mk)
 sc.tl.rank_genes_groups(ref_mk, "celltype", method="wilcoxon", pts=True)
@@ -131,7 +140,10 @@ plt.title("CellTypist (rows) vs marker scoring (columns), row-normalised"); plt.
 # every bin. We compare our cell labels to the RCTD **singlet** bins, where RCTD is confident that the
 # bin holds one cell type. We first translate their Level 2 names into our curated categories.
 
-# %%
+# %% tags=["crc"]
+# 🔴 CRC-SPECIFIC (this example dataset only)
+#   Validation against the CRC paper's published labels. Skip for your own data.
+# ──────────────────────────────────────────────────────────────────────
 pub = pd.read_parquet(RAW / "metadata/P2CRC_Metadata.parquet").set_index("barcode")
 l2_to_ct = ref.obs.groupby("Level2", observed=True).celltype.agg(lambda s: s.value_counts().index[0])
 pos8 = pd.read_parquet(BINNED / "square_008um/spatial/tissue_positions.parquet").set_index("barcode")
@@ -162,7 +174,10 @@ per_type.to_frame().join(v.rctd_label.value_counts().rename("n")).sort_values("n
 #
 # ### 5.5 Look at the result
 
-# %%
+# %% tags=["adapt"]
+# 🟡 NEEDS YOUR JUDGEMENT
+#   ZOOM: a region of your own tissue (set in Part 2).
+# ──────────────────────────────────────────────────────────────────────
 ct_order = cells.obs.celltype.value_counts().index.tolist()
 CT_PALETTE = dict(zip([c for c in ct_order if c != "Unassigned"], sc.pl.palettes.default_20))
 CT_PALETTE["Unassigned"] = "#dddddd"
@@ -179,13 +194,17 @@ axes[0].imshow(im, extent=ext); axes[0].set_title("H&E")
 plot_spatial(cells, "celltype", ax=axes[1], crop_um=ZOOM, s=6, title="cell types (zoom)")
 plt.tight_layout(); plt.show()
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 # do the predicted cell types express the reference markers? (top 3 markers per type)
 dot_markers = {k: v[:3] for k, v in markers.items()}
 qn.obs["celltype"] = cells.obs.celltype
 sc.pl.dotplot(qn[qn.obs.celltype != "Unassigned"], dot_markers, groupby="celltype", standard_scale="var")
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 cells.write_h5ad(PROC / f"{SAMPLE}_cells_annotated.h5ad")
 del qn, q, ref_mk, ref_train
 

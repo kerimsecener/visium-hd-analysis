@@ -17,7 +17,9 @@
 # alternative is Delaunay triangulation (`delaunay=True`), which connects cells across empty space
 # (lumens). Distance-based graphs are safer in tissue with glands and vessels.
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 if "cells" not in globals():
     cells = sc.read_h5ad(PROC / f"{SAMPLE}_cells_annotated.h5ad")
 CT_PALETTE = dict(zip(cells.obs.celltype.cat.categories, cells.uns["celltype_colors"]))
@@ -36,7 +38,9 @@ print(f"{cl.n_obs:,} cells | median neighbours within 20 µm: {np.median(deg):.0
 # of the labels. Positive z-scores mean the types sit next to each other more often than expected.
 # Cell types that form tissues (tumour, muscle) show strong self-enrichment on the diagonal.
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 t0 = time.time()
 sq.gr.nhood_enrichment(cl, cluster_key="celltype", n_perms=200, seed=SEED, show_progress_bar=False)
 print(f"done in {time.time() - t0:.0f}s")
@@ -54,7 +58,11 @@ g.fig.suptitle("Neighbourhood enrichment (20 µm graph)", y=1.02); plt.show()
 # 60k-cell subset, since the statistic is a ratio of frequencies and subsampling keeps it nearly the
 # same. We look at what surrounds tumour cells.
 
-# %%
+# %% tags=["adapt"]
+# 🟡 NEEDS YOUR JUDGEMENT
+#   src = cats.index("Tumor"): choose the cell type you want to look around (must be one of
+#   your cell type names).
+# ──────────────────────────────────────────────────────────────────────
 sub = cl[np.random.default_rng(SEED).choice(cl.n_obs, min(60_000, cl.n_obs), replace=False)].copy()
 interval = np.array([5, 15, 25, 50, 75, 100, 150, 200, 300]) / MPP        # µm -> pixels
 sq.gr.co_occurrence(sub, cluster_key="celltype", spatial_key="spatial", interval=interval, show_progress_bar=False)
@@ -76,7 +84,9 @@ ax.legend(bbox_to_anchor=(1.01, 1), loc="upper left", fontsize=8, frameon=False)
 # without any labels. Markers of large structures come first; the interesting hits are often further
 # down the list. We compute it on the cell graph for the 2,000 most-detected genes.
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 cl.X = cl.layers["counts"].copy()
 sc.pp.normalize_total(cl, target_sum=1e3); sc.pp.log1p(cl)
 top_genes = cl.var_names[np.argsort(-np.asarray((cl.layers["counts"] > 0).sum(0)).ravel())[:2000]]
@@ -103,7 +113,11 @@ plt.tight_layout(); plt.show()
 # fibroblasts) around a structure of interest?"* They are also the natural unit for comparing
 # conditions: *"niche 5 is 3× more frequent in condition A than in condition B"*.
 
-# %%
+# %% tags=["adapt"]
+# 🟡 NEEDS YOUR JUDGEMENT
+#   NICHE_RADIUS_UM (scale of a microenvironment) and N_NICHES (how many) are choices: start with
+#   50 µm and 8-12 niches and merge niches that look the same.
+# ──────────────────────────────────────────────────────────────────────
 from sklearn.cluster import MiniBatchKMeans
 
 NICHE_RADIUS_UM = 50
@@ -138,6 +152,8 @@ plt.tight_layout(); plt.show()
 # niches that look the same. Check that the niches are not just "single cell type regions"; those are
 # already captured by the cell types and spatial domains.
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 cells.obs = cells.obs.join(cl.obs[["niche", "niche_name"]])
 cells.write_h5ad(PROC / f"{SAMPLE}_cells_annotated.h5ad")

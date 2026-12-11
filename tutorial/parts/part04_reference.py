@@ -20,7 +20,11 @@
 # Here we rebuild the published Chromium Flex dataset (8 donors/blocks, ~280k cells) from the GEO
 # matrices and attach the authors' labels.
 
-# %%
+# %% tags=["crc"]
+# 🔴 CRC-SPECIFIC (this example dataset only)
+#   Rebuilds the CRC single-cell reference from GEO. For your data, REPLACE Part 4 with loading your own
+#   reference, e.g.:  ref = sc.read_h5ad('my_scRNAseq.h5ad')  (raw counts in ref.X, gene symbols as var_names).
+# ──────────────────────────────────────────────────────────────────────
 REF_H5AD = PROC / "flex_reference.h5ad"
 flex_dir = RAW / "flex"
 meta = pd.read_csv(RAW / "metadata/SingleCell_MetaData.csv.gz")
@@ -32,7 +36,10 @@ meta.head()
 # library index. The GEO files are the 32 libraries in aggregation order (by GEO sample, then probe
 # barcode). We reproduce that order and check that the cell counts match.
 
-# %%
+# %% tags=["crc"]
+# 🔴 CRC-SPECIFIC (this example dataset only)
+#   (see above) - replace with your own reference.
+# ──────────────────────────────────────────────────────────────────────
 if REF_H5AD.exists():
     ref = sc.read_h5ad(REF_H5AD)
 else:
@@ -56,7 +63,10 @@ else:
 print(ref)
 print("genes shared with the Visium HD panel:", len(set(ref.var_names) & set(adata8.var_names)))
 
-# %%
+# %% tags=["crc"]
+# 🔴 CRC-SPECIFIC (this example dataset only)
+#   Plots the CRC reference's own UMAP. For your reference: sc.pl.umap(ref, color='your_label_column').
+# ──────────────────────────────────────────────────────────────────────
 fig, axes = plt.subplots(1, 2, figsize=(18, 7))
 sc.pl.umap(ref, color="Level1", ax=axes[0], show=False, frameon=False, s=1, title="Reference: Level 1")
 sc.pl.umap(ref, color="Level2", ax=axes[1], show=False, frameon=False, s=1, title="Reference: Level 2",
@@ -76,7 +86,11 @@ ref.obs.groupby("Level1", observed=True).Level2.value_counts().rename("cells").r
 # This kind of curated "Level 1.5" is usually the right granularity for spatial data: major lineages,
 # plus the specific subtypes your biological question depends on.
 
-# %%
+# %% tags=["crc"]
+# 🔴 CRC-SPECIFIC (this example dataset only)
+#   Maps the CRC labels to a curated level. For your data, just create the column the rest of the
+#   tutorial uses:  ref.obs['celltype'] = ref.obs['your_label_column'].astype('category')
+# ──────────────────────────────────────────────────────────────────────
 def curated_label(row):
     l1, l2 = row.Level1, row.Level2
     if l1 == "Tumor": return "Tumor"

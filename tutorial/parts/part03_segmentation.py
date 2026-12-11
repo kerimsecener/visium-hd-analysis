@@ -33,7 +33,11 @@
 # > **Runtime:** ~20–40 min for this section on CPU (StarDist dominates). Results are cached in
 # > `data/processed/`, so re-running the notebook skips the slow steps.
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+#   Optional part: if your data were processed with Space Ranger >= 4.0 you already have cells in
+#   outs/segmented_outputs/ - see Part 10.2 to load them and skip to Part 4.
+# ──────────────────────────────────────────────────────────────────────
 import bin2cell as b2c
 
 # Workaround (bin2cell 0.3.5 with numpy 2): b2c.stardist() loads the image as float16 to save memory,
@@ -56,7 +60,9 @@ B2C_MPP = 0.5          # resolution (µm/pixel) at which images are segmented; 0
 # image you gave Space Ranger (`--image`). **Use the original full-resolution image**: the PNGs in
 # `spatial/` are downsampled too much for nucleus segmentation.
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 t0 = time.time()
 b2 = b2c.read_visium(str(BINNED / "square_002um"), source_image_path=str(HE_IMAGE),
                      spaceranger_image_path=str(BINNED / "square_002um/spatial"))
@@ -77,7 +83,9 @@ print(b2, f"\nloaded in {time.time() - t0:.0f}s")
 # `adjust_counts=False` to keep **raw integer counts**. Count-based statistics later on (downsampling,
 # DESeq2 pseudobulk) need integers, and the stripe effect is small compared with cell-to-cell variation.
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 b2c.destripe(b2, adjust_counts=False)
 crop_px = (np.array(ZOOM) / MPP).astype(int)            # same zoom window as Part 2
 m = ((b2.obsm["spatial"][:, 0] > crop_px[0]) & (b2.obsm["spatial"][:, 0] < crop_px[1]) &
@@ -101,7 +109,11 @@ plt.tight_layout(); plt.show()
 #   minimum confidence for calling a nucleus. A **low value (0.01)** detects faint nuclei, at the cost of
 #   a few false positives. Those have almost no counts and are removed by cell QC later.
 
-# %%
+# %% tags=["adapt"]
+# 🟡 NEEDS YOUR JUDGEMENT
+#   prob_thresh=0.01 detects faint nuclei. Check the overlay in 3.6: if many nuclei are missed, keep it
+#   low; if you see many false nuclei in empty areas, raise it (e.g. 0.1-0.3).
+# ──────────────────────────────────────────────────────────────────────
 he_tiff = B2C_DIR / "he.tiff"
 he_npz = B2C_DIR / "he.npz"
 b2c.scaled_he_image(b2, mpp=B2C_MPP, save_path=str(he_tiff))
@@ -122,7 +134,11 @@ print("nuclei detected:", b2.obs.labels_he.max())
 # up to ~4 µm, a typical cytoplasm rim. Larger values make cells bigger, and also more contaminated by
 # neighbours.
 
-# %%
+# %% tags=["adapt"]
+# 🟡 NEEDS YOUR JUDGEMENT
+#   max_bin_distance=2 expands nuclei by up to ~4 µm. Use 1 for densely packed tissue (less contamination
+#   from neighbours), 3-4 for large cells with lots of cytoplasm.
+# ──────────────────────────────────────────────────────────────────────
 b2c.expand_labels(b2, labels_key="labels_he", expanded_labels_key="labels_he_expanded", max_bin_distance=2)
 
 # %% [markdown]
@@ -133,7 +149,9 @@ b2c.expand_labels(b2, labels_key="labels_he", expanded_labels_key="labels_he_exp
 # StarDist's fluorescence model. A gene-expression "blob" that does not overlap any H&E nucleus is added
 # as an extra cell. TENGU (Wanchai *et al.*) pushes this transcript-first idea further.
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 gex_tiff = B2C_DIR / "gex.tiff"
 gex_npz = B2C_DIR / "gex.npz"
 b2c.grid_image(b2, "n_counts_adjusted", mpp=B2C_MPP, sigma=5, save_path=str(gex_tiff))
@@ -153,7 +171,9 @@ print(b2.obs.labels_joint_source.value_counts())
 # **Never skip this.** Overlay the segmentation on the H&E in a few regions: dense tumour, stroma, a
 # gland, an immune aggregate. Look for missed nuclei, merged nuclei, and expansion into lumens.
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 def label_outlines(adata2, key, crop_um):
     """Rasterise a 2 µm label column into an image for the crop (one pixel per 2 µm square)."""
     x0, x1, y0, y1 = crop_um
@@ -186,7 +206,9 @@ plt.tight_layout(); plt.show()
 # any cell, are dropped. Each cell gets the mean coordinate of its squares and a `bin_count` (number of
 # 2 µm squares, i.e. area / 4 µm²).
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 NUCLEI_H5AD = PROC / f"{SAMPLE}_nuclei_b2c.h5ad"
 if CELLS_H5AD.exists():
     cells = sc.read_h5ad(CELLS_H5AD)
@@ -204,7 +226,9 @@ else:
     nuclei.write_h5ad(NUCLEI_H5AD)
 print(cells)
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 # keep a 2 µm label table for later plotting, then free memory (the 2 µm object is large)
 lab_tab = pd.DataFrame({"x_um": b2.obsm["spatial"][:, 0] * MPP, "y_um": b2.obsm["spatial"][:, 1] * MPP,
                         "cell": b2.obs.labels_joint.values}, index=b2.obs_names)
@@ -224,7 +248,11 @@ import gc; gc.collect()
 #
 # These thresholds are deliberately lenient. Check the histograms on your own data and adapt them.
 
-# %%
+# %% tags=["adapt"]
+# 🟡 NEEDS YOUR JUDGEMENT
+#   The cell QC thresholds (>= 5 squares, >= 20 UMIs, >= 15 genes) are lenient defaults: check the
+#   histograms for your data.
+# ──────────────────────────────────────────────────────────────────────
 cells.obs["n_genes"] = (cells.X > 0).sum(1).A1 if sp.issparse(cells.X) else (cells.X > 0).sum(1)
 cells.obs["total_counts"] = np.asarray(cells.X.sum(1)).ravel()
 fig, axes = plt.subplots(1, 3, figsize=(17, 4))
@@ -252,7 +280,11 @@ cells.layers["counts"] = cells.X.copy()
 # Larger units collect more UMIs, and more UMIs alone make co-detection more likely. To compare fairly,
 # we first **downsample every unit to the same number of UMIs** (the median of the nuclei).
 
-# %%
+# %% tags=["adapt"]
+# 🟡 NEEDS YOUR JUDGEMENT
+#   Uses pairs of marker genes that should never be in the same cell. Replace them with pairs of
+#   lineage markers from your tissue (e.g. an epithelial vs an immune marker).
+# ──────────────────────────────────────────────────────────────────────
 def coexpr_rate(X, var_names, g1, g2):
     i, j = var_names.get_loc(g1), var_names.get_loc(g2)
     a_, b_ = (X[:, i] > 0).toarray().ravel(), (X[:, j] > 0).toarray().ravel()

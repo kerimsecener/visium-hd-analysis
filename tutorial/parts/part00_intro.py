@@ -51,6 +51,37 @@
 # > Part 3 on a cropped region (shown below).
 
 # %% [markdown]
+# ### Using this tutorial with your own data
+#
+# The notebook is meant to be re-run on your own Visium HD sample, in the same spirit as the Seurat
+# vignettes: replace the input, run it top to bottom, and make the judgement calls where they come up.
+# **Every code cell starts with a label** saying how much it depends on the example dataset:
+#
+# | Label | Meaning | What you do |
+# |---|---|---|
+# | 🟢 **RUNS ON ANY DATA** | Generic Visium HD code | Run it as it is |
+# | 🟡 **NEEDS YOUR JUDGEMENT** | Runs on any data, but contains a choice: a threshold, a list of marker genes, a cell type name, a region to zoom into | Read the note under the label, check the result, change the value if needed |
+# | 🔴 **CRC-SPECIFIC** | Only makes sense for this colorectal cancer example (e.g. comparison with the paper's published labels) | Skip it, or replace it as described in the note |
+#
+# **The minimum set of changes for a new dataset:**
+#
+# 1. **Paths** (Part 0): your Space Ranger `outs/` folder and the full-resolution image.
+# 2. **Reference** (Part 4): skip the 🔴 cells and load your own single-cell data instead, with a column
+#    `celltype` in `ref.obs` (two lines, shown in the notes). No reference? Use marker scoring
+#    (Part 5.3) with your own marker lists.
+# 3. **Cell type and gene names** in the 🟡 cells of Parts 2 and 5–9: the colon markers, and the
+#    structure and cell types of interest ("Tumor", "Goblet", "Macrophage" here).
+# 4. **Zoom regions** (`ZOOM`, `GLAND_ZOOM`, `WIN`): coordinates of regions in your own tissue.
+# 5. **Replicates** (Part 9): your donor column instead of the spatial tiles.
+#
+# 🔴 cells you can simply skip: 2.3, 5.4 and 7.2's "published periphery" check, which compare with the
+# CRC paper's labels. Part 4 has to be replaced, not skipped, because later parts need a reference.
+# Data from **Space Ranger ≥ 4.0** already contain segmented cells: Part 10.2 shows how to load them
+# instead of running Part 3. **Several samples or a tissue microarray**: see Part 10.1.
+#
+# In the HTML version the labels also appear as coloured bars next to each code cell.
+
+# %% [markdown]
 # ## Part 0 — Setup
 #
 # ### 0.1 What you need to install
@@ -168,7 +199,9 @@
 # Run the next cell. Every line should print a version number. If one fails, fix the install before
 # continuing.
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 import importlib, importlib.metadata
 for pkg in ["scanpy", "anndata", "squidpy", "bin2cell", "stardist", "tensorflow", "celltypist",
             "liana", "decoupler", "pydeseq2", "geopandas", "spatialdata", "tifffile"]:
@@ -205,7 +238,11 @@ for pkg in ["scanpy", "anndata", "squidpy", "bin2cell", "stardist", "tensorflow"
 # (cd flex && xargs -n 1 wget -q < urls.txt)
 # ```
 
-# %%
+# %% tags=["adapt"]
+# 🟡 NEEDS YOUR JUDGEMENT
+#   Set ROOT / SR_OUT / HE_IMAGE / SAMPLE to your own Space Ranger output folder and the
+#   full-resolution image you gave Space Ranger. Nothing else in this cell needs changing.
+# ──────────────────────────────────────────────────────────────────────
 import os, json, warnings, time
 from pathlib import Path
 
@@ -256,7 +293,9 @@ print("Space Ranger output:", BINNED, BINNED.exists())
 # * We keep pixels in `obsm["spatial"]`, which squidpy and bin2cell expect, and micrometres in
 #   `obsm["spatial_um"]`, which we use for all distances.
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 def load_scalefactors(bin_dir):
     with open(Path(bin_dir) / "spatial/scalefactors_json.json") as f:
         return json.load(f)

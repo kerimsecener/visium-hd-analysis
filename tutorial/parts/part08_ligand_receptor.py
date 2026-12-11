@@ -18,7 +18,11 @@
 #    (in a cell and its neighbours) co-occurs with receptor. This gives a **map** of where an
 #    interaction may be active.
 
-# %%
+# %% tags=["adapt"]
+# 🟡 NEEDS YOUR JUDGEMENT
+#   Defines the interface as tissue within 50 µm of the tumour structures. For your data use your
+#   structure ids (e.g. gland_id) and the distance that matters to your question.
+# ──────────────────────────────────────────────────────────────────────
 import liana as li
 
 # interface: non-tumour cells within 50 µm of tumour + tumour cells within 50 µm of non-tumour tissue
@@ -40,7 +44,9 @@ lr.obs.celltype.value_counts().to_frame("cells").T
 # The default (0.1) suits scRNA-seq. Spatial cells are much sparser, so we lower it to 0.05. Otherwise
 # real but lowly detected ligands are silently dropped.
 
-# %%
+# %% tags=["generic"]
+# 🟢 RUNS ON ANY DATA
+# ──────────────────────────────────────────────────────────────────────
 t0 = time.time()
 li.mt.rank_aggregate(lr, groupby="celltype", resource_name="consensus", expr_prop=0.05, use_raw=False,
                      n_perms=100, seed=SEED, n_jobs=8, verbose=False)
@@ -48,12 +54,18 @@ print(f"LIANA finished in {(time.time() - t0) / 60:.1f} min")
 res = lr.uns["liana_res"]
 res.head(10)[["source", "target", "ligand_complex", "receptor_complex", "magnitude_rank", "specificity_rank"]]
 
-# %%
+# %% tags=["adapt"]
+# 🟡 NEEDS YOUR JUDGEMENT
+#   source_labels / target_labels: the sender and receiver cell types you are interested in (your names).
+# ──────────────────────────────────────────────────────────────────────
 li.pl.dotplot(adata=lr, colour="magnitude_rank", size="specificity_rank", inverse_size=True, inverse_colour=True,
               source_labels=["Macrophage", "Fibroblast", "Tumor"], target_labels=["Tumor", "Macrophage", "CD8 T", "CD4 T"],
               top_n=25, orderby="magnitude_rank", orderby_ascending=True, figure_size=(11, 9))
 
-# %%
+# %% tags=["adapt"]
+# 🟡 NEEDS YOUR JUDGEMENT
+#   Looks up one specific interaction from the CRC paper (SPP1-CD44). Put in the pair you care about.
+# ──────────────────────────────────────────────────────────────────────
 spp1 = res[(res.ligand_complex == "SPP1") & res.receptor_complex.str.contains("CD44")]
 spp1[["source", "target", "ligand_complex", "receptor_complex", "magnitude_rank", "specificity_rank"]].head(8)
 
@@ -78,7 +90,10 @@ spp1[["source", "target", "ligand_complex", "receptor_complex", "magnitude_rank"
 #
 # We compute this in one large window around the tumour edge, for a handful of pairs.
 
-# %%
+# %% tags=["adapt"]
+# 🟡 NEEDS YOUR JUDGEMENT
+#   WIN (a region of your tissue) and `pairs` (ligand-receptor pairs to map) are examples: choose your own.
+# ──────────────────────────────────────────────────────────────────────
 WIN = (ZOOM[0] - 600, ZOOM[1] + 600, ZOOM[2] - 600, ZOOM[3] + 600)      # ~2 × 2 mm window
 xy = cells.obsm["spatial_um"]
 in_win = (xy[:, 0] > WIN[0]) & (xy[:, 0] < WIN[1]) & (xy[:, 1] > WIN[2]) & (xy[:, 1] < WIN[3])
