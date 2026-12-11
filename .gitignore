@@ -1,0 +1,19 @@
+# data and results (downloaded / generated; far too large for git)
+data/
+figures/
+*.h5ad
+*.h5
+*.zarr/
+
+# private project material: papers (copyright) and unpublished experiment details
+*.pdf
+*.docx
+probe_set.csv
+docs/
+
+# python / jupyter
+__pycache__/
+.ipynb_checkpoints/
+*.pyc
+.DS_Store
+private/

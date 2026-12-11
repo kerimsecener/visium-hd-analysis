@@ -1,0 +1,42 @@
+name: visiumhd
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.11
+  - pip
+  - numpy<2.1
+  - scipy<1.17
+  - scikit-learn<1.8
+  - umap-learn<0.6
+  - pynndescent<0.6
+  - scanpy
+  - squidpy
+  - geopandas
+  - shapely
+  - pyarrow
+  - leidenalg
+  - igraph
+  - tifffile
+  - imagecodecs
+  - scikit-image
+  - scikit-misc
+  - zarr
+  - jupyterlab
+  - ipykernel
+  - nbconvert
+  - nbformat
+  - nbclient
+  - pip:
+      - spatialdata
+      - spatialdata-io
+      - spatialdata-plot
+      - bin2cell
+      - stardist
+      - tensorflow
+      - liana
+      - decoupler
+      - celltypist
+      - harmonypy
+      - pydeseq2
+      - jupytext
